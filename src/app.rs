@@ -4,33 +4,36 @@ use std::time::Duration;
 use crossterm::event;
 use ratatui::{Frame, text, widgets};
 
+use crate::games::{Game, Snake};
 use crate::widgets::Menu;
 
 #[derive(Clone, Copy)]
-enum MainMenuAction {
-    Play,
+enum MainMenu {
+    Snake,
     Exit,
 }
 
-impl fmt::Display for MainMenuAction {
+impl fmt::Display for MainMenu {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            MainMenuAction::Play => write!(f, "Play"),
-            MainMenuAction::Exit => write!(f, "Exit"),
+            MainMenu::Snake => write!(f, "Snake"),
+            MainMenu::Exit => write!(f, "Exit"),
         }
     }
 }
 
 pub struct App {
     pub quit: bool,
-    menu: Menu<MainMenuAction>,
+    menu: Menu<MainMenu>,
+    game: Option<Box<dyn Game>>,
 }
 
 impl App {
     pub fn new() -> Self {
         Self {
             quit: false,
-            menu: Menu::new(vec![MainMenuAction::Play, MainMenuAction::Exit]),
+            menu: Menu::new(vec![MainMenu::Snake, MainMenu::Exit]),
+            game: None,
         }
     }
 
@@ -39,12 +42,20 @@ impl App {
             if let event::Event::Key(key) = event::read()? {
                 if key.kind == event::KeyEventKind::Press {
                     match key.code {
-                        event::KeyCode::Char('q') | event::KeyCode::Esc => self.quit = true,
+                        event::KeyCode::Char('q') | event::KeyCode::Esc => {
+                            if self.game.is_some() {
+                                self.game = None;
+                            } else {
+                                self.quit = true;
+                            }
+                        }
                         _ => {
-                            if let Some(action) = self.menu.handle_key(key) {
+                            if let Some(game) = &mut self.game {
+                                game.input(key);
+                            } else if let Some(action) = self.menu.handle_key(key) {
                                 match action {
-                                    MainMenuAction::Play => {}
-                                    MainMenuAction::Exit => self.quit = true,
+                                    MainMenu::Snake => self.game = Some(Box::new(Snake::new())),
+                                    MainMenu::Exit => self.quit = true,
                                 }
                             }
                         }
@@ -57,16 +68,26 @@ impl App {
     }
 
     pub fn render(&mut self, frame: &mut Frame) {
-        let block = widgets::Block::bordered()
-            .border_type(widgets::BorderType::Rounded)
-            .title(" TermGames ")
-            .title_bottom(
-                text::Line::from(" ↓/↑/j/k navigate, ENTER select, ESC/q exit ").centered(),
-            )
-            .padding(widgets::Padding::horizontal(1));
+        if let Some(game) = &mut self.game {
+            game.render(frame);
+        } else {
+            let block = widgets::Block::bordered()
+                .border_type(widgets::BorderType::Rounded)
+                .title(" TermGames ")
+                .title_bottom(
+                    text::Line::from(" ↓/↑/j/k navigate, ENTER select, ESC/q exit ").centered(),
+                )
+                .padding(widgets::Padding::horizontal(1));
 
-        self.menu.render(frame, block.inner(frame.area()));
+            self.menu.render(frame, block.inner(frame.area()));
 
-        frame.render_widget(block, frame.area());
+            frame.render_widget(block, frame.area());
+        }
+    }
+
+    pub fn update(&mut self) {
+        if let Some(game) = &mut self.game {
+            game.update();
+        }
     }
 }

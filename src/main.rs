@@ -10,6 +10,7 @@ fn main() -> std::io::Result<()> {
 
         while !app.quit {
             terminal.draw(|frame| app.render(frame))?;
+            app.update();
             app.handle_events()?;
         }
 
