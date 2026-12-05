@@ -32,7 +32,13 @@ impl<T: fmt::Display + Copy> Menu<T> {
         match key.code {
             event::KeyCode::Up | event::KeyCode::Char('k') => self.select(-1),
             event::KeyCode::Down | event::KeyCode::Char('j') => self.select(1),
-            event::KeyCode::Enter => return self.state.selected().map(|i| self.items[i]),
+            event::KeyCode::Enter => {
+                return self
+                    .state
+                    .selected()
+                    .and_then(|i| self.items.get(i))
+                    .copied();
+            }
             _ => {}
         }
         None
