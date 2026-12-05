@@ -1,4 +1,5 @@
 mod app;
+mod games;
 mod widgets;
 
 use app::App;
