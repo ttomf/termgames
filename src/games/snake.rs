@@ -11,6 +11,7 @@ pub struct Snake {
     dir: Direction,
     next_dir: Direction,
     food: Vec<(u16, u16)>,
+    lose: bool,
 }
 
 #[derive(PartialEq, Eq)]
@@ -37,6 +38,10 @@ const HEIGHT: u16 = 20;
 
 impl Game for Snake {
     fn update(&mut self) {
+        if self.lose {
+            return;
+        }
+
         self.dir = match self.next_dir {
             Direction::Up if self.dir != Direction::Down => Direction::Up,
             Direction::Down if self.dir != Direction::Up => Direction::Down,
@@ -48,12 +53,45 @@ impl Game for Snake {
         if let Some(head) = self.body.front() {
             let mut new = *head;
             match self.dir {
-                Direction::Up if new.1 > 0 => new.1 -= 1,
-                Direction::Down if new.1 < HEIGHT - 1 => new.1 += 1,
-                Direction::Left if new.0 > 0 => new.0 -= 1,
-                Direction::Right if new.0 < WIDTH - 1 => new.0 += 1,
-                _ => return,
+                Direction::Up => {
+                    if new.1 > 0 {
+                        new.1 -= 1
+                    } else {
+                        self.lose = true;
+                        return;
+                    }
+                }
+                Direction::Down => {
+                    if new.1 < HEIGHT - 1 {
+                        new.1 += 1
+                    } else {
+                        self.lose = true;
+                        return;
+                    }
+                }
+                Direction::Left => {
+                    if new.0 > 0 {
+                        new.0 -= 1
+                    } else {
+                        self.lose = true;
+                        return;
+                    }
+                }
+                Direction::Right => {
+                    if new.0 < WIDTH - 1 {
+                        new.0 += 1
+                    } else {
+                        self.lose = true;
+                        return;
+                    }
+                }
             }
+
+            if self.body.contains(&new) {
+                self.lose = true;
+                return;
+            }
+
             self.body.push_front(new);
 
             if let Some(index) = self.food.iter().position(|x| x == &new) {
@@ -94,11 +132,11 @@ impl Game for Snake {
         for &(x, y) in &self.food {
             if let Some(cell) = frame.buffer_mut().cell_mut((1 + x * 2, 1 + y)) {
                 cell.set_symbol(symbols::shade::EMPTY);
-                cell.set_bg(style::Color::Red);
+                cell.set_bg(style::Color::LightRed);
             }
             if let Some(cell) = frame.buffer_mut().cell_mut((1 + x * 2 + 1, 1 + y)) {
                 cell.set_symbol(symbols::shade::EMPTY);
-                cell.set_bg(style::Color::Red);
+                cell.set_bg(style::Color::LightRed);
             }
         }
 
@@ -111,6 +149,23 @@ impl Game for Snake {
                 height: HEIGHT + 2,
             },
         );
+        if self.lose {
+            frame.render_widget(
+                widgets::Paragraph::new("\nYou lost").centered().block(
+                    widgets::Block::default().style(
+                        style::Style::default()
+                            .bg(style::Color::Red)
+                            .fg(style::Color::LightYellow),
+                    ),
+                ),
+                layout::Rect {
+                    x: WIDTH - 5,
+                    y: HEIGHT / 2 - 1,
+                    width: 12,
+                    height: 3,
+                },
+            );
+        }
     }
 
     fn input(&mut self, key: KeyEvent) {
@@ -141,6 +196,7 @@ impl Snake {
             food: (0..3)
                 .map(|_| (rand::random_range(0..WIDTH), rand::random_range(0..HEIGHT)))
                 .collect(),
+            lose: false,
         }
     }
 }
