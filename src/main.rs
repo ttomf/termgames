@@ -2,7 +2,7 @@ mod app;
 mod games;
 mod widgets;
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use app::App;
 
@@ -10,13 +10,12 @@ fn main() -> std::io::Result<()> {
     ratatui::run(|terminal| {
         let mut app = App::new();
 
-        let tick_rate = Duration::from_millis(1000 / 30);
         let mut last_tick = Instant::now();
 
         while !app.quit {
             app.handle_events()?;
 
-            if last_tick.elapsed() >= tick_rate {
+            if last_tick.elapsed() >= app.get_tick_rate() {
                 app.update();
                 last_tick = Instant::now();
             }

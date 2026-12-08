@@ -1,7 +1,8 @@
+use std::{collections::VecDeque, time::Duration};
+
 use crossterm::event::{self, KeyEvent};
 use rand::seq::IndexedRandom;
 use ratatui::{Frame, layout, style, symbols, widgets};
-use std::collections::VecDeque;
 
 use super::Game;
 
@@ -124,6 +125,10 @@ impl Game for Snake {
         if dir != self.dir && dir != self.dir.opposite() {
             self.next_dir = dir;
         }
+    }
+
+    fn get_tick_rate(&self) -> Duration {
+        Duration::from_millis(1000 / 10)
     }
 }
 

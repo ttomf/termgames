@@ -90,4 +90,12 @@ impl App {
             game.update();
         }
     }
+
+    pub fn get_tick_rate(&self) -> Duration {
+        if let Some(game) = &self.game {
+            game.get_tick_rate()
+        } else {
+            Duration::from_millis(1000 / 30)
+        }
+    }
 }
