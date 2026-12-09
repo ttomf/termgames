@@ -141,7 +141,8 @@ impl Game for Snake {
         }
 
         frame.render_widget(
-            widgets::Block::bordered(),
+            widgets::Block::bordered()
+                .title(String::from(" Score: ") + &self.body.len().to_string() + " "),
             layout::Rect {
                 x: 0,
                 y: 0,
