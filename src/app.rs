@@ -4,12 +4,13 @@ use std::time::Duration;
 use crossterm::event;
 use ratatui::{Frame, text, widgets};
 
-use crate::games::{Game, Snake};
+use crate::games::{FlappyBird, Game, Snake};
 use crate::widgets::Menu;
 
 #[derive(Clone, Copy)]
 enum MainMenu {
     Snake,
+    FlappyBird,
     Exit,
 }
 
@@ -17,6 +18,7 @@ impl fmt::Display for MainMenu {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             MainMenu::Snake => write!(f, "Snake"),
+            MainMenu::FlappyBird => write!(f, "Flappy Bird"),
             MainMenu::Exit => write!(f, "Exit"),
         }
     }
@@ -32,7 +34,7 @@ impl App {
     pub fn new() -> Self {
         Self {
             quit: false,
-            menu: Menu::new(vec![MainMenu::Snake, MainMenu::Exit]),
+            menu: Menu::new(vec![MainMenu::Snake, MainMenu::FlappyBird, MainMenu::Exit]),
             game: None,
         }
     }
@@ -55,6 +57,9 @@ impl App {
                             } else if let Some(action) = self.menu.handle_key(key) {
                                 match action {
                                     MainMenu::Snake => self.game = Some(Box::new(Snake::new())),
+                                    MainMenu::FlappyBird => {
+                                        self.game = Some(Box::new(FlappyBird::new()))
+                                    }
                                     MainMenu::Exit => self.quit = true,
                                 }
                             }

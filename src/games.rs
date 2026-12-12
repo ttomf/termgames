@@ -1,3 +1,4 @@
+mod flappy_bird;
 mod snake;
 
 use std::time::Duration;
@@ -5,6 +6,7 @@ use std::time::Duration;
 use crossterm::event::KeyEvent;
 use ratatui::Frame;
 
+pub use flappy_bird::FlappyBird;
 pub use snake::Snake;
 
 pub trait Game {
