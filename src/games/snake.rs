@@ -2,7 +2,7 @@ use std::{collections::VecDeque, time::Duration};
 
 use crossterm::event::{self, KeyEvent};
 use rand::seq::IndexedRandom;
-use ratatui::{Frame, layout, style, symbols, widgets};
+use ratatui::{Frame, layout, style, symbols, text, widgets};
 
 use super::Game;
 
@@ -142,7 +142,8 @@ impl Game for Snake {
 
         frame.render_widget(
             widgets::Block::bordered()
-                .title(String::from(" Score: ") + &self.body.len().to_string() + " "),
+                .title(String::from(" Score: ") + &self.body.len().to_string() + " ")
+                .title_bottom(text::Line::from(" ↓/↑/←/→/j/k/h/l move, ESC/q exit").centered()),
             layout::Rect {
                 x: 0,
                 y: 0,
