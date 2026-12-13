@@ -10,6 +10,7 @@ pub struct FlappyBird {
     velocity: f64,
     pipes: VecDeque<Pipe>,
     score: u16,
+    lose: bool,
 }
 
 struct Pipe {
@@ -22,6 +23,10 @@ const HEIGHT: u16 = 20;
 
 impl Game for FlappyBird {
     fn update(&mut self) {
+        if self.lose {
+            return;
+        }
+
         self.height += self.velocity;
         self.velocity -= 0.5;
         if self
@@ -43,6 +48,14 @@ impl Game for FlappyBird {
                 false
             }
         });
+        if self.pipes.iter().any(|pipe| {
+            pipe.pos == 4
+                && (pipe.gap + 2 < (self.height as u16) || (self.height as u16) < pipe.gap - 2)
+        }) || (self.height as u16) < 1
+            || (self.height as u16) > HEIGHT - 1
+        {
+            self.lose = true;
+        }
     }
 
     fn render(&self, frame: &mut ratatui::prelude::Frame) {
@@ -83,10 +96,27 @@ impl Game for FlappyBird {
                 height: HEIGHT + 2,
             },
         );
+        if self.lose {
+            frame.render_widget(
+                widgets::Paragraph::new("\nYou lost").centered().block(
+                    widgets::Block::default().style(
+                        style::Style::default()
+                            .bg(style::Color::Red)
+                            .fg(style::Color::LightYellow),
+                    ),
+                ),
+                layout::Rect {
+                    x: WIDTH - 5,
+                    y: HEIGHT / 2 - 1,
+                    width: 12,
+                    height: 3,
+                },
+            );
+        }
     }
 
     fn input(&mut self, key: crossterm::event::KeyEvent) {
-        if key.code == KeyCode::Char(' ') {
+        if key.code == KeyCode::Char(' ') || key.code == KeyCode::Up {
             self.velocity = 2.0;
         }
     }
@@ -103,6 +133,7 @@ impl FlappyBird {
             velocity: 0.0,
             pipes: VecDeque::new(),
             score: 0,
+            lose: false,
         }
     }
 }
