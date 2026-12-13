@@ -1,7 +1,7 @@
 use std::{collections::VecDeque, time::Duration};
 
 use crossterm::event::KeyCode;
-use ratatui::{layout, style, symbols, widgets};
+use ratatui::{layout, style, symbols, text, widgets};
 
 use super::Game;
 
@@ -41,6 +41,9 @@ impl Game for FlappyBird {
             });
         }
         self.pipes.retain_mut(|pipe| {
+            if pipe.pos == 4 {
+                self.score += 1;
+            }
             if pipe.pos >= 1 {
                 pipe.pos -= 1;
                 true
@@ -65,7 +68,8 @@ impl Game for FlappyBird {
             cell.set_bg(style::Color::Yellow);
         }
         if let Some(cell) = frame.buffer_mut().cell_mut((1 + 4 * 2 + 1, 1 + y)) {
-            cell.set_symbol(symbols::shade::EMPTY);
+            cell.set_symbol("o");
+            cell.set_fg(style::Color::Black);
             cell.set_bg(style::Color::Yellow);
         }
 
@@ -88,7 +92,8 @@ impl Game for FlappyBird {
 
         frame.render_widget(
             widgets::Block::bordered()
-                .title(String::from(" Score: ") + &self.score.to_string() + " "),
+                .title(String::from(" Score: ") + &self.score.to_string() + " ")
+                .title_bottom(text::Line::from(" ↑/SPACE jump, ESC/q exit ").centered()),
             layout::Rect {
                 x: 0,
                 y: 0,
@@ -117,7 +122,7 @@ impl Game for FlappyBird {
 
     fn input(&mut self, key: crossterm::event::KeyEvent) {
         if key.code == KeyCode::Char(' ') || key.code == KeyCode::Up {
-            self.velocity = 2.0;
+            self.velocity = 1.75;
         }
     }
 
