@@ -1,13 +1,14 @@
 use std::time::Duration;
 
 use crossterm::event;
+use rand::{RngExt, seq::IndexedRandom};
 use ratatui::{layout, style::Stylize, text, widgets};
 
 use super::Game;
 
 pub struct Game2048 {
     grid: [[u8; 4]; 4],
-    score: u16,
+    score: u32,
 }
 
 const WIDTH: u16 = 20;
@@ -35,7 +36,7 @@ impl Game for Game2048 {
                     .centered_vertically(layout::Constraint::Length(1));
 
                 frame.render_widget(block, area);
-                frame.render_widget(text::Line::from((2 << *num).to_string()).centered(), center);
+                frame.render_widget(text::Line::from((1 << *num).to_string()).centered(), center);
             }
         }
         frame.render_widget(
@@ -52,21 +53,59 @@ impl Game for Game2048 {
     }
 
     fn input(&mut self, key: crossterm::event::KeyEvent) {
-        #[derive(PartialEq, Eq)]
-        enum Direction {
-            Up,
-            Down,
-            Left,
-            Right,
-        }
-
-        let dir = match key.code {
-            event::KeyCode::Up | event::KeyCode::Char('k') => Direction::Up,
-            event::KeyCode::Down | event::KeyCode::Char('j') => Direction::Down,
-            event::KeyCode::Left | event::KeyCode::Char('h') => Direction::Left,
-            event::KeyCode::Right | event::KeyCode::Char('l') => Direction::Right,
+        let (vertical, reverse) = match key.code {
+            event::KeyCode::Up | event::KeyCode::Char('k') => (true, false),
+            event::KeyCode::Down | event::KeyCode::Char('j') => (true, true),
+            event::KeyCode::Left | event::KeyCode::Char('h') => (false, false),
+            event::KeyCode::Right | event::KeyCode::Char('l') => (false, true),
             _ => return,
         };
+
+        let old_grid = self.grid;
+
+        for i in 0..4 {
+            let mut line: Vec<_> = (0..4)
+                .map(|j| {
+                    if vertical {
+                        self.grid[j][i]
+                    } else {
+                        self.grid[i][j]
+                    }
+                })
+                .filter(|&x| x != 0)
+                .collect();
+
+            if reverse {
+                line.reverse();
+            }
+
+            for j in 0..line.len().saturating_sub(1) {
+                if line[j] == line[j + 1] {
+                    line[j] += 1;
+                    line[j + 1] = 0;
+                    self.score += 1 << line[j];
+                }
+            }
+
+            line.retain(|&x| x != 0);
+            line.resize(4, 0);
+
+            if reverse {
+                line.reverse();
+            }
+
+            for j in 0..4 {
+                if vertical {
+                    self.grid[j][i] = line[j];
+                } else {
+                    self.grid[i][j] = line[j];
+                }
+            }
+        }
+
+        if self.grid != old_grid {
+            self.add_tile();
+        }
     }
 
     fn get_tick_rate(&self) -> std::time::Duration {
@@ -76,9 +115,28 @@ impl Game for Game2048 {
 
 impl Game2048 {
     pub fn new() -> Self {
-        Self {
-            grid: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+        let mut game = Self {
+            grid: [[0; 4]; 4],
             score: 0,
+        };
+        game.add_tile();
+        game.add_tile();
+        game
+    }
+
+    fn add_tile(&mut self) {
+        let mut empty = Vec::new();
+        for row in 0..4 {
+            for column in 0..4 {
+                if self.grid[row][column] == 0 {
+                    empty.push((row, column));
+                }
+            }
+        }
+
+        let mut rng = rand::rng();
+        if let Some(&(row, column)) = empty.choose(&mut rng) {
+            self.grid[row][column] = if rng.random_bool(0.9) { 1 } else { 2 };
         }
     }
 }
