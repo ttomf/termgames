@@ -2,7 +2,11 @@ use std::time::Duration;
 
 use crossterm::event;
 use rand::{RngExt, seq::IndexedRandom};
-use ratatui::{layout, style::Stylize, text, widgets};
+use ratatui::{
+    layout,
+    style::{self, Stylize},
+    text, widgets,
+};
 
 use super::Game;
 
@@ -19,8 +23,8 @@ impl Game for Game2048 {
 
     fn render(&self, frame: &mut ratatui::prelude::Frame) {
         for (y, row) in self.grid.iter().enumerate() {
-            for (x, num) in row.iter().enumerate() {
-                if *num == 0 {
+            for (x, &num) in row.iter().enumerate() {
+                if num == 0 {
                     continue;
                 }
 
@@ -30,19 +34,25 @@ impl Game for Game2048 {
                     width: 2 * WIDTH / 4,
                     height: HEIGHT / 4,
                 };
-                let block = widgets::Block::new().black().on_white();
+                let block = widgets::Block::new().black().bg(match num {
+                    1..=2 => style::Color::LightYellow,
+                    3..=5 => style::Color::LightRed,
+                    6..=10 => style::Color::LightBlue,
+                    11..=15 => style::Color::LightGreen,
+                    _ => style::Color::White,
+                });
                 let center = block
                     .inner(area)
                     .centered_vertically(layout::Constraint::Length(1));
 
                 frame.render_widget(block, area);
-                frame.render_widget(text::Line::from((1 << *num).to_string()).centered(), center);
+                frame.render_widget(text::Line::from((1 << num).to_string()).centered(), center);
             }
         }
         frame.render_widget(
             widgets::Block::bordered()
                 .title(String::from(" Score: ") + &self.score.to_string() + " ")
-                .title_bottom(text::Line::from(" ↓/↑/←/→/j/k/h/l move, ESC/q exit").centered()),
+                .title_bottom(text::Line::from(" ↓/↑/←/→/j/k/h/l move, ESC/q exit ").centered()),
             layout::Rect {
                 x: 0,
                 y: 0,
