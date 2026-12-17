@@ -13,6 +13,7 @@ use super::Game;
 pub struct Game2048 {
     grid: [[u8; 4]; 4],
     score: u32,
+    lose: bool,
 }
 
 const WIDTH: u16 = 20;
@@ -60,9 +61,30 @@ impl Game for Game2048 {
                 height: HEIGHT + 2,
             },
         );
+        if self.lose {
+            frame.render_widget(
+                widgets::Paragraph::new("\nYou lost").centered().block(
+                    widgets::Block::default().style(
+                        style::Style::default()
+                            .bg(style::Color::Red)
+                            .fg(style::Color::LightYellow),
+                    ),
+                ),
+                layout::Rect {
+                    x: WIDTH - 5,
+                    y: HEIGHT / 2 - 1,
+                    width: 12,
+                    height: 3,
+                },
+            );
+        }
     }
 
     fn input(&mut self, key: crossterm::event::KeyEvent) {
+        if self.lose {
+            return;
+        }
+
         let (vertical, reverse) = match key.code {
             event::KeyCode::Up | event::KeyCode::Char('k') => (true, false),
             event::KeyCode::Down | event::KeyCode::Char('j') => (true, true),
@@ -115,6 +137,22 @@ impl Game for Game2048 {
 
         if self.grid != old_grid {
             self.add_tile();
+
+            self.lose = true;
+            for i in 0..4 {
+                if self.grid[i].contains(&0) {
+                    self.lose = false;
+                    break;
+                }
+                for j in 0..3 {
+                    if self.grid[i][j] == self.grid[i][j + 1]
+                        || self.grid[j][i] == self.grid[j + 1][i]
+                    {
+                        self.lose = false;
+                        break;
+                    }
+                }
+            }
         }
     }
 
@@ -128,6 +166,7 @@ impl Game2048 {
         let mut game = Self {
             grid: [[0; 4]; 4],
             score: 0,
+            lose: false,
         };
         game.add_tile();
         game.add_tile();
