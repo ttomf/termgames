@@ -1,7 +1,7 @@
 use std::{collections::VecDeque, time::Duration};
 
-use crossterm::event::KeyCode;
-use ratatui::{layout, style, symbols, text, widgets};
+use crossterm::event::{KeyCode, KeyEvent};
+use ratatui::{layout, prelude::Frame, style, symbols, text, widgets};
 
 use super::Game;
 
@@ -61,7 +61,7 @@ impl Game for FlappyBird {
         }
     }
 
-    fn render(&self, frame: &mut ratatui::prelude::Frame) {
+    fn render(&self, frame: &mut Frame) {
         let y = HEIGHT - (self.height.round() as u16).clamp(1, HEIGHT);
         if let Some(cell) = frame.buffer_mut().cell_mut((1 + 4 * 2, 1 + y)) {
             cell.set_symbol(symbols::shade::EMPTY);
@@ -120,13 +120,13 @@ impl Game for FlappyBird {
         }
     }
 
-    fn input(&mut self, key: crossterm::event::KeyEvent) {
+    fn input(&mut self, key: KeyEvent) {
         if key.code == KeyCode::Char(' ') || key.code == KeyCode::Up {
             self.velocity = 1.75;
         }
     }
 
-    fn get_tick_rate(&self) -> std::time::Duration {
+    fn get_tick_rate(&self) -> Duration {
         Duration::from_millis(1000 / 10)
     }
 }

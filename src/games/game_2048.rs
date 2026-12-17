@@ -1,9 +1,10 @@
 use std::time::Duration;
 
-use crossterm::event;
+use crossterm::event::{self, KeyEvent};
 use rand::{RngExt, seq::IndexedRandom};
 use ratatui::{
     layout,
+    prelude::Frame,
     style::{self, Stylize},
     text, widgets,
 };
@@ -22,7 +23,7 @@ const HEIGHT: u16 = 20;
 impl Game for Game2048 {
     fn update(&mut self) {}
 
-    fn render(&self, frame: &mut ratatui::prelude::Frame) {
+    fn render(&self, frame: &mut Frame) {
         for (y, row) in self.grid.iter().enumerate() {
             for (x, &num) in row.iter().enumerate() {
                 if num == 0 {
@@ -80,7 +81,7 @@ impl Game for Game2048 {
         }
     }
 
-    fn input(&mut self, key: crossterm::event::KeyEvent) {
+    fn input(&mut self, key: KeyEvent) {
         if self.lose {
             return;
         }
@@ -156,7 +157,7 @@ impl Game for Game2048 {
         }
     }
 
-    fn get_tick_rate(&self) -> std::time::Duration {
+    fn get_tick_rate(&self) -> Duration {
         Duration::from_millis(1000 / 10)
     }
 }
