@@ -50,7 +50,7 @@ impl App {
     }
 
     pub fn handle_events(&mut self) -> std::io::Result<()> {
-        if event::poll(Duration::from_millis(50))? {
+        if event::poll(Duration::from_millis(0))? {
             if let event::Event::Key(key) = event::read()? {
                 if key.kind == event::KeyEventKind::Press {
                     match key.code {
