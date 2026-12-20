@@ -7,7 +7,7 @@ use super::Game;
 
 pub struct Tetris {
     grid: [[Option<Tile>; 10]; 20],
-    falling: Option<FallingPiece>,
+    falling: Option<Piece>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -35,15 +35,68 @@ impl Tile {
     }
 }
 
-struct FallingPiece {
+struct Piece {
     kind: Tile,
-    x: i32,
-    y: i32,
+    x: u8,
+    y: u8,
     rotation: u8,
 }
 
+impl Piece {
+    fn get_tiles(&self) -> [(u8, u8); 4] {
+        let base = match self.kind {
+            Tile::I => [(-1, 0), (0, 0), (1, 0), (2, 0)],
+            Tile::J => [(-1, -1), (-1, 0), (0, 0), (1, 0)],
+            Tile::L => [(1, -1), (-1, 0), (0, 0), (1, 0)],
+            Tile::O => [(0, 0), (1, 0), (0, 1), (1, 1)],
+            Tile::S => [(0, 0), (1, 0), (-1, 1), (0, 1)],
+            Tile::T => [(0, -1), (-1, 0), (0, 0), (1, 0)],
+            Tile::Z => [(-1, 0), (0, 0), (0, 1), (1, 1)],
+        };
+
+        base.map(|(x, y)| {
+            let rotated = match self.rotation % 4 {
+                1 => (-y, x),
+                2 => (-x, -y),
+                3 => (y, -x),
+                _ => (x, y),
+            };
+
+            (
+                self.x.saturating_add_signed(rotated.0),
+                self.y.saturating_add_signed(rotated.1),
+            )
+        })
+    }
+}
+
 impl Game for Tetris {
-    fn update(&mut self) {}
+    fn update(&mut self) {
+        if let Some(falling) = &mut self.falling {
+            falling.y += 1;
+            if (falling.y) == 17 {
+                for tile in falling.get_tiles() {
+                    self.grid[tile.1 as usize][tile.0 as usize] = Some(falling.kind);
+                }
+                self.falling = None;
+            }
+        } else {
+            self.falling = Some(Piece {
+                kind: [
+                    Tile::I,
+                    Tile::J,
+                    Tile::L,
+                    Tile::O,
+                    Tile::S,
+                    Tile::T,
+                    Tile::Z,
+                ][rand::random_range(0..7)],
+                x: rand::random_range(2..8),
+                y: 0,
+                rotation: rand::random_range(0..4),
+            })
+        }
+    }
 
     fn render(&self, frame: &mut Frame) {
         for (y, row) in self.grid.iter().enumerate() {
@@ -63,6 +116,25 @@ impl Game for Tetris {
                         cell.set_symbol(symbols::shade::EMPTY);
                         cell.set_bg(tile.get_color());
                     }
+                }
+            }
+        }
+
+        if let Some(falling) = &self.falling {
+            for tile in falling.get_tiles() {
+                if let Some(cell) = frame
+                    .buffer_mut()
+                    .cell_mut((1 + (tile.0 as u16) * 2, 1 + (tile.1 as u16)))
+                {
+                    cell.set_symbol(symbols::shade::EMPTY);
+                    cell.set_bg(falling.kind.get_color());
+                }
+                if let Some(cell) = frame
+                    .buffer_mut()
+                    .cell_mut((1 + (tile.0 as u16) * 2 + 1, 1 + (tile.1 as u16)))
+                {
+                    cell.set_symbol(symbols::shade::EMPTY);
+                    cell.set_bg(falling.kind.get_color());
                 }
             }
         }
