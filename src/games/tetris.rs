@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crossterm::event::KeyEvent;
+use crossterm::event::{self, KeyEvent};
 use ratatui::{layout, prelude::Frame, style, symbols, text, widgets};
 
 use super::Game;
@@ -35,6 +35,7 @@ impl Tile {
     }
 }
 
+#[derive(Clone, Copy)]
 struct Piece {
     kind: Tile,
     x: u8,
@@ -43,8 +44,8 @@ struct Piece {
 }
 
 impl Piece {
-    fn get_tiles(&self) -> [(u8, u8); 4] {
-        let base = match self.kind {
+    fn get_tiles(&self) -> [(i8, i8); 4] {
+        let base: [(i8, i8); 4] = match self.kind {
             Tile::I => [(-1, 0), (0, 0), (1, 0), (2, 0)],
             Tile::J => [(-1, -1), (-1, 0), (0, 0), (1, 0)],
             Tile::L => [(1, -1), (-1, 0), (0, 0), (1, 0)],
@@ -62,10 +63,7 @@ impl Piece {
                 _ => (x, y),
             };
 
-            (
-                self.x.saturating_add_signed(rotated.0),
-                self.y.saturating_add_signed(rotated.1),
-            )
+            (self.x as i8 + rotated.0, self.y as i8 + rotated.1)
         })
     }
 }
@@ -122,6 +120,9 @@ impl Game for Tetris {
 
         if let Some(falling) = &self.falling {
             for tile in falling.get_tiles() {
+                if tile.0 < 0 || tile.0 >= 10 || tile.1 < 0 || tile.1 >= 20 {
+                    continue;
+                }
                 if let Some(cell) = frame
                     .buffer_mut()
                     .cell_mut((1 + (tile.0 as u16) * 2, 1 + (tile.1 as u16)))
@@ -150,7 +151,28 @@ impl Game for Tetris {
         );
     }
 
-    fn input(&mut self, key: KeyEvent) {}
+    fn input(&mut self, key: KeyEvent) {
+        if let Some(falling) = &mut self.falling {
+            let mut new = falling.clone();
+            match key.code {
+                event::KeyCode::Left | event::KeyCode::Char('h') => new.x = new.x.saturating_sub(1),
+                event::KeyCode::Right | event::KeyCode::Char('l') => {
+                    new.x = new.x.saturating_add(1).min(10)
+                }
+                event::KeyCode::Up | event::KeyCode::Char('k') => {
+                    new.rotation = (new.rotation + 1) % 4
+                }
+                _ => return,
+            }
+            if new
+                .get_tiles()
+                .iter()
+                .all(|tile| tile.0 >= 0 && tile.0 < 10)
+            {
+                *falling = new;
+            }
+        }
+    }
 
     fn get_tick_rate(&self) -> Duration {
         Duration::from_millis(1000 / 10)
