@@ -71,28 +71,40 @@ impl Piece {
 impl Game for Tetris {
     fn update(&mut self) {
         if let Some(falling) = &mut self.falling {
-            falling.y += 1;
-            if (falling.y) == 17 {
+            if falling.get_tiles().iter().any(|tile| {
+                tile.1 >= 0
+                    && (tile.1 == 19 || self.grid[tile.1 as usize + 1][tile.0 as usize].is_some())
+            }) {
                 for tile in falling.get_tiles() {
-                    self.grid[tile.1 as usize][tile.0 as usize] = Some(falling.kind);
+                    if tile.1 >= 0 {
+                        self.grid[tile.1 as usize][tile.0 as usize] = Some(falling.kind);
+                    }
+                }
+                for row in &mut self.grid {
+                    if row.iter().all(|tile| tile.is_some()) {
+                        row.fill(None);
+                    }
                 }
                 self.falling = None;
+            } else {
+                falling.y += 1;
             }
         } else {
+            let kinds = [
+                Tile::I,
+                Tile::J,
+                Tile::L,
+                Tile::O,
+                Tile::S,
+                Tile::T,
+                Tile::Z,
+            ];
             self.falling = Some(Piece {
-                kind: [
-                    Tile::I,
-                    Tile::J,
-                    Tile::L,
-                    Tile::O,
-                    Tile::S,
-                    Tile::T,
-                    Tile::Z,
-                ][rand::random_range(0..7)],
-                x: rand::random_range(2..8),
+                kind: kinds[rand::random_range(0..7)],
+                x: 5,
                 y: 0,
                 rotation: rand::random_range(0..4),
-            })
+            });
         }
     }
 
@@ -164,18 +176,18 @@ impl Game for Tetris {
                 }
                 _ => return,
             }
-            if new
-                .get_tiles()
-                .iter()
-                .all(|tile| tile.0 >= 0 && tile.0 < 10)
-            {
+            if new.get_tiles().iter().all(|&(x, y)| {
+                x >= 0
+                    && x < 10
+                    && (y < 0 || (y < 20 && self.grid[y as usize][x as usize].is_none()))
+            }) {
                 *falling = new;
             }
         }
     }
 
     fn get_tick_rate(&self) -> Duration {
-        Duration::from_millis(1000 / 10)
+        Duration::from_millis(1000 / 5)
     }
 }
 
