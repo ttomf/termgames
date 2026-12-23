@@ -80,9 +80,12 @@ impl Game for Tetris {
                         self.grid[tile.1 as usize][tile.0 as usize] = Some(falling.kind);
                     }
                 }
-                for row in &mut self.grid {
-                    if row.iter().all(|tile| tile.is_some()) {
-                        row.fill(None);
+                for y in 0..20 {
+                    if self.grid[y].iter().all(|tile| tile.is_some()) {
+                        for above_y in (1..=y).rev() {
+                            self.grid[above_y] = self.grid[above_y - 1];
+                        }
+                        self.grid[0].fill(None);
                     }
                 }
                 self.falling = None;
