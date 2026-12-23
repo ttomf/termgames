@@ -8,6 +8,8 @@ use super::Game;
 pub struct Tetris {
     grid: [[Option<Tile>; 10]; 20],
     falling: Option<Piece>,
+    lose: bool,
+    score: u32,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -70,6 +72,9 @@ impl Piece {
 
 impl Game for Tetris {
     fn update(&mut self) {
+        if self.lose {
+            return;
+        }
         if let Some(falling) = &mut self.falling {
             if falling.get_tiles().iter().any(|tile| {
                 tile.1 >= 0
@@ -78,16 +83,27 @@ impl Game for Tetris {
                 for tile in falling.get_tiles() {
                     if tile.1 >= 0 {
                         self.grid[tile.1 as usize][tile.0 as usize] = Some(falling.kind);
+                    } else {
+                        self.lose = true;
                     }
                 }
+                let mut lines = 0;
                 for y in 0..20 {
                     if self.grid[y].iter().all(|tile| tile.is_some()) {
                         for above_y in (1..=y).rev() {
                             self.grid[above_y] = self.grid[above_y - 1];
                         }
                         self.grid[0].fill(None);
+                        lines += 1;
                     }
                 }
+                self.score += match lines {
+                    1 => 100,
+                    2 => 300,
+                    3 => 500,
+                    4 => 800,
+                    _ => 0,
+                };
                 self.falling = None;
             } else {
                 falling.y += 1;
@@ -156,7 +172,9 @@ impl Game for Tetris {
         }
 
         frame.render_widget(
-            widgets::Block::bordered().title_bottom(text::Line::from(" ESC/q exit ").centered()),
+            widgets::Block::bordered()
+                .title(String::from(" Score: ") + &self.score.to_string() + " ")
+                .title_bottom(text::Line::from(" ESC/q exit ").centered()),
             layout::Rect {
                 x: 0,
                 y: 0,
@@ -164,6 +182,23 @@ impl Game for Tetris {
                 height: self.grid.len() as u16 + 2,
             },
         );
+        if self.lose {
+            frame.render_widget(
+                widgets::Paragraph::new("\nYou lost").centered().block(
+                    widgets::Block::default().style(
+                        style::Style::default()
+                            .bg(style::Color::Red)
+                            .fg(style::Color::LightYellow),
+                    ),
+                ),
+                layout::Rect {
+                    x: 5,
+                    y: 9,
+                    width: 12,
+                    height: 3,
+                },
+            );
+        }
     }
 
     fn input(&mut self, key: KeyEvent) {
@@ -199,6 +234,8 @@ impl Tetris {
         Self {
             grid: [[None; 10]; 20],
             falling: None,
+            lose: false,
+            score: 0,
         }
     }
 }
