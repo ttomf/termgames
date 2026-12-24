@@ -10,6 +10,7 @@ pub struct Tetris {
     falling: Option<Piece>,
     lose: bool,
     score: u32,
+    instant_fall: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -105,6 +106,7 @@ impl Game for Tetris {
                     _ => 0,
                 };
                 self.falling = None;
+                self.instant_fall = false;
             } else {
                 falling.y += 1;
             }
@@ -124,6 +126,9 @@ impl Game for Tetris {
                 y: 0,
                 rotation: rand::random_range(0..4),
             });
+        }
+        if self.instant_fall {
+            self.update();
         }
     }
 
@@ -212,6 +217,10 @@ impl Game for Tetris {
                 event::KeyCode::Up | event::KeyCode::Char('k') => {
                     new.rotation = (new.rotation + 1) % 4
                 }
+                event::KeyCode::Char(' ') => {
+                    self.instant_fall = true;
+                    return;
+                }
                 _ => return,
             }
             if new.get_tiles().iter().all(|&(x, y)| {
@@ -236,6 +245,7 @@ impl Tetris {
             falling: None,
             lose: false,
             score: 0,
+            instant_fall: false,
         }
     }
 }
