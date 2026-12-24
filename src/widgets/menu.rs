@@ -56,4 +56,8 @@ impl<T: fmt::Display + Copy> Menu<T> {
 
         frame.render_stateful_widget(list, area, &mut self.state);
     }
+
+    pub fn selected(&self) -> Option<&T> {
+        self.state.selected().and_then(|i| self.items.get(i))
+    }
 }

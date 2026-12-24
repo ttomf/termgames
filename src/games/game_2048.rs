@@ -54,7 +54,7 @@ impl Game for Game2048 {
         frame.render_widget(
             widgets::Block::bordered()
                 .title(String::from(" Score: ") + &self.score.to_string() + " ")
-                .title_bottom(text::Line::from(" ↓/↑/←/→/j/k/h/l move, ESC/q exit ").centered()),
+                .title_bottom(text::Line::from(" ESC/q exit ").centered()),
             layout::Rect {
                 x: 0,
                 y: 0,

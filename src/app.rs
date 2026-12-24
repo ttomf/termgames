@@ -2,7 +2,7 @@ use std::fmt;
 use std::time::Duration;
 
 use crossterm::event;
-use ratatui::{Frame, text, widgets};
+use ratatui::{Frame, layout, text, widgets};
 
 use crate::games::{FlappyBird, Game, Game2048, Snake, Tetris};
 use crate::widgets::Menu;
@@ -24,6 +24,26 @@ impl fmt::Display for MainMenu {
             MainMenu::Game2048 => write!(f, "2048"),
             MainMenu::Tetris => write!(f, "Tetris"),
             MainMenu::Exit => write!(f, "Exit"),
+        }
+    }
+}
+
+impl MainMenu {
+    pub fn desc(&self) -> &'static str {
+        match self {
+            Self::Snake => {
+                "Classic Snake. Move with arrows or hjkl, eat apples, and avoid hitting walls or yourself."
+            }
+            Self::FlappyBird => {
+                "Flappy Bird. Press Space or Up to flap and jump through the gaps between pipes."
+            }
+            Self::Game2048 => {
+                "2048. Slide tiles using arrows or hjkl to merge matching numbers and reach 2048."
+            }
+            Self::Tetris => {
+                "Tetris. Rotate and move blocks with arrows or hkl and drop them using Space to clear horizontal lines."
+            }
+            Self::Exit => "Quit and return to the terminal.",
         }
     }
 }
@@ -90,17 +110,37 @@ impl App {
         if let Some(game) = &mut self.game {
             game.render(frame);
         } else {
-            let block = widgets::Block::bordered()
+            let menu_block = widgets::Block::bordered()
                 .border_type(widgets::BorderType::Rounded)
                 .title(" TermGames ")
                 .title_bottom(
                     text::Line::from(" ↓/↑/j/k navigate, ENTER select, ESC/q exit ").centered(),
                 )
                 .padding(widgets::Padding::horizontal(1));
+            let menu_area = layout::Rect {
+                x: 0,
+                y: 0,
+                width: frame.area().width / 2,
+                height: frame.area().height,
+            };
+            self.menu.render(frame, menu_block.inner(menu_area));
+            frame.render_widget(menu_block, menu_area);
 
-            self.menu.render(frame, block.inner(frame.area()));
-
-            frame.render_widget(block, frame.area());
+            let info = widgets::Paragraph::new(self.menu.selected().map_or("", MainMenu::desc))
+                .wrap(widgets::Wrap { trim: true })
+                .block(
+                    widgets::Block::bordered()
+                        .border_type(widgets::BorderType::Rounded)
+                        .title(" Info ")
+                        .padding(widgets::Padding::horizontal(1)),
+                );
+            let info_area = layout::Rect {
+                x: frame.area().width / 2,
+                y: 0,
+                width: frame.area().width / 2,
+                height: frame.area().height,
+            };
+            frame.render_widget(info, info_area);
         }
     }
 
