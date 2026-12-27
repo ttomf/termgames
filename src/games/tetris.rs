@@ -189,24 +189,33 @@ impl Game for Tetris {
         );
         if self.lose {
             frame.render_widget(
-                widgets::Paragraph::new("\nYou lost").centered().block(
-                    widgets::Block::default().style(
-                        style::Style::default()
-                            .bg(style::Color::Red)
-                            .fg(style::Color::LightYellow),
+                widgets::Paragraph::new("\nYou lost\nEnter: retry")
+                    .centered()
+                    .block(
+                        widgets::Block::default().style(
+                            style::Style::default()
+                                .bg(style::Color::Red)
+                                .fg(style::Color::LightYellow),
+                        ),
                     ),
-                ),
                 layout::Rect {
-                    x: 5,
+                    x: 4,
                     y: 9,
-                    width: 12,
-                    height: 3,
+                    width: 14,
+                    height: 4,
                 },
             );
         }
     }
 
     fn input(&mut self, key: KeyEvent) {
+        if self.lose {
+            if key.code == event::KeyCode::Enter {
+                *self = Self::new();
+            }
+            return;
+        }
+
         if let Some(falling) = &mut self.falling {
             let mut new = falling.clone();
             match key.code {

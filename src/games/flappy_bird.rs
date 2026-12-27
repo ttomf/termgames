@@ -1,6 +1,6 @@
 use std::{collections::VecDeque, time::Duration};
 
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::{self, KeyEvent};
 use ratatui::{layout, prelude::Frame, style, symbols, text, widgets};
 
 use super::Game;
@@ -103,25 +103,34 @@ impl Game for FlappyBird {
         );
         if self.lose {
             frame.render_widget(
-                widgets::Paragraph::new("\nYou lost").centered().block(
-                    widgets::Block::default().style(
-                        style::Style::default()
-                            .bg(style::Color::Red)
-                            .fg(style::Color::LightYellow),
+                widgets::Paragraph::new("\nYou lost\nEnter: retry")
+                    .centered()
+                    .block(
+                        widgets::Block::default().style(
+                            style::Style::default()
+                                .bg(style::Color::Red)
+                                .fg(style::Color::LightYellow),
+                        ),
                     ),
-                ),
                 layout::Rect {
-                    x: WIDTH - 5,
+                    x: WIDTH - 6,
                     y: HEIGHT / 2 - 1,
-                    width: 12,
-                    height: 3,
+                    width: 14,
+                    height: 4,
                 },
             );
         }
     }
 
     fn input(&mut self, key: KeyEvent) {
-        if key.code == KeyCode::Char(' ') || key.code == KeyCode::Up {
+        if self.lose {
+            if key.code == event::KeyCode::Enter {
+                *self = Self::new();
+            }
+            return;
+        }
+
+        if key.code == event::KeyCode::Char(' ') || key.code == event::KeyCode::Up {
             self.velocity = 1.75;
         }
     }
