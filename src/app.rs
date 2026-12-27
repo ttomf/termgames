@@ -2,6 +2,7 @@ use std::fmt;
 use std::time::Duration;
 
 use crossterm::event;
+use ratatui::style;
 use ratatui::{Frame, layout, text, widgets};
 
 use crate::games::{FlappyBird, Game, Game2048, Snake, Tetris};
@@ -29,21 +30,40 @@ impl fmt::Display for MainMenu {
 }
 
 impl MainMenu {
-    pub fn desc(&self) -> &'static str {
+    pub fn desc(&self) -> text::Line<'static> {
+        let key_style = style::Style::default()
+            .fg(style::Color::Yellow)
+            .add_modifier(style::Modifier::BOLD);
+        let title_style = style::Style::default().add_modifier(style::Modifier::BOLD);
+
         match self {
-            Self::Snake => {
-                "Classic Snake. Move with arrows or hjkl, eat apples, and avoid hitting walls or yourself."
-            }
-            Self::FlappyBird => {
-                "Flappy Bird. Press Space or Up to flap and jump through the gaps between pipes."
-            }
-            Self::Game2048 => {
-                "2048. Slide tiles using arrows or hjkl to merge matching numbers and reach 2048."
-            }
-            Self::Tetris => {
-                "Tetris. Rotate and move blocks with arrows or hkl and drop them using Space to clear horizontal lines."
-            }
-            Self::Exit => "Quit and return to the terminal.",
+            Self::Snake => text::Line::from(vec![
+                text::Span::styled("Classic Snake. ", title_style),
+                text::Span::raw("Move with "),
+                text::Span::styled("arrows / hjkl", key_style),
+                text::Span::raw(", eat apples, and avoid hitting walls or yourself."),
+            ]),
+            Self::FlappyBird => text::Line::from(vec![
+                text::Span::styled("Flappy Bird. ", title_style),
+                text::Span::raw("Press "),
+                text::Span::styled("Space / Up", key_style),
+                text::Span::raw(" to flap and jump through the gaps between pipes."),
+            ]),
+            Self::Game2048 => text::Line::from(vec![
+                text::Span::styled("2048. ", title_style),
+                text::Span::raw("Slide tiles using "),
+                text::Span::styled("arrows / hjkl", key_style),
+                text::Span::raw(" to merge matching numbers and reach 2048."),
+            ]),
+            Self::Tetris => text::Line::from(vec![
+                text::Span::styled("Tetris. ", title_style),
+                text::Span::raw("Rotate and move blocks with "),
+                text::Span::styled("arrows / hkl", key_style),
+                text::Span::raw(" and drop them using "),
+                text::Span::styled("Space", key_style),
+                text::Span::raw(" to clear horizontal lines."),
+            ]),
+            Self::Exit => text::Line::from("Quit and return to the terminal."),
         }
     }
 }
@@ -126,14 +146,18 @@ impl App {
             self.menu.render(frame, menu_block.inner(menu_area));
             frame.render_widget(menu_block, menu_area);
 
-            let info = widgets::Paragraph::new(self.menu.selected().map_or("", MainMenu::desc))
-                .wrap(widgets::Wrap { trim: true })
-                .block(
-                    widgets::Block::bordered()
-                        .border_type(widgets::BorderType::Rounded)
-                        .title(" Info ")
-                        .padding(widgets::Padding::horizontal(1)),
-                );
+            let info = widgets::Paragraph::new(
+                self.menu
+                    .selected()
+                    .map_or(text::Line::from(""), MainMenu::desc),
+            )
+            .wrap(widgets::Wrap { trim: true })
+            .block(
+                widgets::Block::bordered()
+                    .border_type(widgets::BorderType::Rounded)
+                    .title(" Info ")
+                    .padding(widgets::Padding::horizontal(1)),
+            );
             let info_area = layout::Rect {
                 x: frame.area().width / 2,
                 y: 0,
